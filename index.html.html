@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>기말고사 시간표 — 에브리타임 스타일</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff5f5',
+              100: '#ffe3e3',
+              500: '#c6292b',
+              600: '#b02224',
+              700: '#8e191b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #f8f9fa;
+      color: #1f2937;
+      margin: 0;
+    }
+    /* Custom subtle scrollbar for horizontal/vertical table scroll */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+    .exam-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .exam-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.12), 0 2px 6px -2px rgba(0, 0, 0, 0.06);
+      filter: brightness(0.985);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f8f9fa] text-gray-900 antialiased selection:bg-brand-100 selection:text-brand-700">
+  <!-- Top Everytime-inspired Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white border-b border-gray-200/90 shadow-2xs">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[#c6292b] flex items-center justify-center text-white font-bold text-sm shadow-xs shrink-0">
+          E
+        </div>
+        <div class="flex items-baseline gap-2 min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-gray-900 truncate">
+            기말고사 시간표
+          </h1>
+          <span class="hidden md:inline-block text-xs font-medium text-[#c6292b] bg-[#fff5f5] border border-[#ffd6d6] px-2 py-0.5 rounded-full">
+            2026 겨울 결산 · 기말 6과목
+          </span>
+        </div>
+      </div>
+
+      <!-- Right Controls: View Mode Toggle & Reset -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="inline-flex rounded-lg bg-gray-100 p-0.5 border border-gray-200/80" role="group" aria-label="기간 보기 전환">
+          <button
+            id="btn-1week"
+            type="button"
+            onclick="setViewMode('1week')"
+            class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all cursor-pointer"
+          >
+            1주 보기 (12/14~20)
+          </button>
+          <button
+            id="btn-2week"
+            type="button"
+            onclick="setViewMode('2week')"
+            class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all cursor-pointer"
+          >
+            2주 보기 (12/14~25)
+          </button>
+        </div>
+
+        <button
+          id="btn-reset"
+          type="button"
+          onclick="resetAllExams()"
+          title="시간, 날짜, 강의실, 색상을 초기값으로 되돌립니다"
+          class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg transition-colors cursor-pointer"
+        >
+          초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 flex flex-col gap-3.5">
+    <!-- Compact D-Day Summary Strip (Relative to Dec 12, 2026) -->
+    <section aria-label="시험별 D-DAY 요약" class="bg-white rounded-xl border border-gray-200/90 p-2.5 sm:p-3 shadow-2xs">
+      <div class="flex items-center justify-between gap-2 mb-2 px-0.5">
+        <div class="flex items-center gap-2 text-xs text-gray-500">
+          <span class="font-semibold text-gray-700">기말고사 D-DAY 현황</span>
+          <span class="hidden sm:inline text-gray-400">·</span>
+          <span class="hidden sm:inline">기준일: 2026년 12월 12일 (토) · 카드를 클릭해 시간/강의실/색상 수정 가능</span>
+        </div>
+        <span class="text-[11px] text-gray-400">총 6개</span>
+      </div>
+      <div id="dday-strip" class="flex items-stretch gap-2 overflow-x-auto custom-scroll pb-1">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Timetable Grid Container -->
+    <section class="bg-white rounded-xl border border-gray-200/90 shadow-2xs overflow-hidden flex flex-col">
+      <!-- Info Bar inside Timetable -->
+      <div class="px-4 py-2.5 bg-gray-50/80 border-b border-gray-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#c6292b]"></span>
+          <span>기본 시간(10:00~11:30 등)은 편의를 위해 배치된 값이며, 실제 시험 시간에 맞춰 언제든 수정할 수 있습니다.</span>
+        </div>
+        <div id="active-range-label" class="font-medium text-gray-700"></div>
+      </div>
+
+      <!-- Scrollable Timetable Matrix -->
+      <div class="overflow-x-auto custom-scroll">
+        <div id="timetable-wrapper" class="min-w-[780px]">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Subject Study Strategy & Interactive Checklists Section -->
+    <section aria-label="과목별 공부 전략 및 체크리스트" class="bg-white rounded-xl border border-gray-200/90 p-4 sm:p-5 shadow-2xs flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#c6292b]"></span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-gray-900">과목별 공부 전략 & 체크리스트</h2>
+            <p class="text-xs text-gray-500 mt-0.5">시간표 카드 색상과 자동 연동되며 체크 상태 및 추가 항목이 자동 저장됩니다.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="overall-study-progress" class="text-xs font-semibold text-[#c6292b] bg-[#fff5f5] border border-[#ffd6d6] px-2.5 py-1 rounded-full">
+            전체 달성률 0%
+          </span>
+          <button
+            type="button"
+            onclick="resetChecklistsOnly()"
+            class="px-2.5 py-1 text-xs font-medium text-gray-500 hover:text-gray-800 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors cursor-pointer"
+          >
+            체크리스트 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Subject Study Cards Grid -->
+      <div id="study-checklist-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Inline Toast / Status Banner (No alert/confirm) -->
+  <div
+    id="toast-banner"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-gray-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">저장되었습니다.</span>
+  </div>
+
+  <!-- Edit Exam Modal -->
+  <div
+    id="edit-modal"
+    class="fixed inset-0 z-40 hidden items-center justify-center bg-black/40 backdrop-blur-[1px] p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#c6292b]">시험 일정 편집</span>
+          <h2 id="modal-title" class="text-base sm:text-lg font-bold text-gray-900 mt-0.5">과목명</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditModal()"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+          aria-label="닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="edit-exam-form" onsubmit="saveExamEdit(event)" class="p-5 space-y-4">
+        <input type="hidden" id="edit-exam-id" />
+
+        <!-- Date Selection -->
+        <div>
+          <label for="edit-date" class="block text-xs font-semibold text-gray-700 mb-1.5">시험 날짜</label>
+          <select
+            id="edit-date"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#c6292b]/30 focus:border-[#c6292b]"
+          >
+            <!-- Options populated dynamically for Dec 14 - Dec 25, 2026 -->
+          </select>
+        </div>
+
+        <!-- Start & End Time -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-start" class="block text-xs font-semibold text-gray-700 mb-1.5">시작 시간</label>
+            <select
+              id="edit-start"
+              onchange="syncEndTimeIfNeeded()"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#c6292b]/30 focus:border-[#c6292b]"
+            ></select>
+          </div>
+          <div>
+            <label for="edit-end" class="block text-xs font-semibold text-gray-700 mb-1.5">종료 시간</label>
+            <select
+              id="edit-end"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#c6292b]/30 focus:border-[#c6292b]"
+            ></select>
+          </div>
+        </div>
+        <p id="time-error" class="hidden text-xs text-red-600 font-medium -mt-2">
+          종료 시간은 시작 시간보다 늦어야 합니다.
+        </p>
+
+        <!-- Classroom / Memo -->
+        <div>
+          <label for="edit-room" class="block text-xs font-semibold text-gray-700 mb-1.5">강의실 / 메모</label>
+          <input
+            type="text"
+            id="edit-room"
+            placeholder="예: 공학관 302호, 범위 1~6장"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#c6292b]/30 focus:border-[#c6292b]"
+          />
+        </div>
+
+        <!-- Pastel Color Block Picker -->
+        <div>
+          <span class="block text-xs font-semibold text-gray-700 mb-2">시간표 카드 색상</span>
+          <div id="color-picker-grid" class="grid grid-cols-6 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="pt-2 flex items-center justify-between gap-2 border-t border-gray-100">
+          <button
+            type="button"
+            onclick="resetSingleExam()"
+            class="px-3 py-2 text-xs font-medium text-gray-500 hover:text-gray-800 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+          >
+            이 과목 기본값
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="closeEditModal()"
+              class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#c6292b] hover:bg-[#b02224] rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              저장하기
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Configuration & Constants
+     * Reference base date: 2026-12-12 (D-Day calculations are anchored to 2026-12-12)
+     */
+    const BASE_REFERENCE_DATE = '2026-12-12';
+    const STORAGE_KEY = 'everytime_final_exams_2026_v1';
+
+    // Grid display bounds (09:00 to 19:00 = 10 hours)
+    const GRID_START_HOUR = 9;
+    const GRID_END_HOUR = 19;
+    const HOUR_ROW_HEIGHT = 56; // px per hour
+
+    // Curated Everytime-style soft pastel color palettes
+    const PASTEL_PALETTES = [
+      {
+        id: 'peach',
+        label: '피치',
+        swatch: '#fbcfe8',
+        bg: '#fff1f2',
+        border: '#fda4af',
+        text: '#881337',
+        subtext: '#be123c',
+        accent: '#f43f5e',
+      },
+      {
+        id: 'apricot',
+        label: '살구',
+        swatch: '#fed7aa',
+        bg: '#fff7ed',
+        border: '#fdba74',
+        text: '#7c2d12',
+        subtext: '#c2410c',
+        accent: '#f97316',
+      },
+      {
+        id: 'butter',
+        label: '버터',
+        swatch: '#fef08a',
+        bg: '#fefce8',
+        border: '#fde047',
+        text: '#713f12',
+        subtext: '#a16207',
+        accent: '#eab308',
+      },
+      {
+        id: 'mint',
+        label: '민트',
+        swatch: '#a7f3d0',
+        bg: '#ecfdf5',
+        border: '#6ee7b7',
+        text: '#064e3b',
+        subtext: '#047857',
+        accent: '#10b981',
+      },
+      {
+        id: 'sky',
+        label: '스카이',
+        swatch: '#bae6fd',
+        bg: '#f0f9ff',
+        border: '#7dd3fc',
+        text: '#0c4a6e',
+        subtext: '#0369a1',
+        accent: '#0ea5e9',
+      },
+      {
+        id: 'lavender',
+        label: '라벤더',
+        swatch: '#ddd6fe',
+        bg: '#f5f3ff',
+        border: '#c4b5fd',
+        text: '#4c1d95',
+        subtext: '#6d28d9',
+        accent: '#8b5cf6',
+      },
+    ];
+
+    // ONLY the 6 final exams extracted from the user's Notion image
+    // Non-final exam items ('의생명과학적 흐름과 미래 AI 시대에 ...', '의생명과학적흐름과미래 2차과제(자유...)', '의생명 동료평가') are excluded.
+    const DEFAULT_EXAMS = [
+      {
+        id: 'exam-math-prob',
+        title: '미적분과 확률 통계 기말고사',
+        shortTitle: '미적분과 확률 통계',
+        date: '2026-12-14', // Monday, D-2 from 2026-12-12
+        startMinutes: 10 * 60, // 10:00
+        endMinutes: 11 * 60 + 30, // 11:30
+        room: '강의실 미정',
+        colorId: 'peach',
+      },
+      {
+        id: 'exam-jp-culture',
+        title: '일본문화콘텐츠산책 기말고사',
+        shortTitle: '일본문화콘텐츠산책',
+        date: '2026-12-15', // Tuesday, D-3 from 2026-12-12
+        startMinutes: 11 * 60, // 11:00
+        endMinutes: 12 * 60 + 30, // 12:30
+        room: '강의실 미정',
+        colorId: 'apricot',
+      },
+      {
+        id: 'exam-creative-java',
+        title: '창의코딩 모두의 자바 기말고사',
+        shortTitle: '창의코딩 모두의 자바',
+        date: '2026-12-16', // Wednesday, D-4 from 2026-12-12
+        startMinutes: 13 * 60, // 13:00
+        endMinutes: 14 * 60 + 30, // 14:30
+        room: '강의실 미정',
+        colorId: 'sky',
+      },
+      {
+        id: 'exam-webtoon-world',
+        title: '웹툰으로 세상읽기 기말고사',
+        shortTitle: '웹툰으로 세상읽기',
+        date: '2026-12-17', // Thursday, D-5 from 2026-12-12
+        startMinutes: 10 * 60 + 30, // 10:30
+        endMinutes: 12 * 60, // 12:00
+        room: '강의실 미정',
+        colorId: 'lavender',
+      },
+      {
+        id: 'exam-data-structure',
+        title: '자료구조 기말고사',
+        shortTitle: '자료구조',
+        date: '2026-12-18', // Friday, D-6 from 2026-12-12
+        startMinutes: 14 * 60, // 14:00
+        endMinutes: 15 * 60 + 30, // 15:30
+        room: '강의실 미정',
+        colorId: 'mint',
+      },
+      {
+        id: 'exam-biomed-future',
+        title: '의생명과학적흐름과 미래 기말고사',
+        shortTitle: '의생명과학적흐름과 미래',
+        date: '2026-12-21', // Monday (next week), D-9 from 2026-12-12
+        startMinutes: 10 * 60, // 10:00
+        endMinutes: 11 * 60 + 30, // 11:30
+        room: '강의실 미정',
+        colorId: 'butter',
+      },
+    ];
+
+    // Default subject-specific study checklists (ordered as requested by the user)
+    const DEFAULT_STUDY_PLANS = {
+      'exam-math-prob': [
+        { id: 'st-math-1', text: '1. 코딩 이해.', done: false },
+        { id: 'st-math-2', text: '2. 코드 따라 작성', done: false },
+        { id: 'st-math-3', text: '3. 지시 읽고 코드 작성', done: false },
+        { id: 'st-math-4', text: '4. ai로 문제 만들어서 풀기', done: false },
+      ],
+      'exam-creative-java': [
+        { id: 'st-java-1', text: '1. 개념 이해', done: false },
+        { id: 'st-java-2', text: '2. 코드 직접 작성 연습', done: false },
+        { id: 'st-java-3', text: '3. 손코딩 무한반복', done: false },
+        { id: 'st-java-4', text: '4. ai로 문제 만들어서 풀기', done: false },
+      ],
+      'exam-jp-culture': [
+        { id: 'st-jp-1', text: '1. 재미있게 읽기.', done: false },
+        { id: 'st-jp-2', text: '2. 반복 (3번)', done: false },
+        { id: 'st-jp-3', text: '3. ai로 문제 만들어서 풀기', done: false },
+      ],
+      'exam-webtoon-world': [
+        { id: 'st-web-1', text: '1. ppt 읽기.', done: false },
+        { id: 'st-web-2', text: '2. 수업 내용 노션에 정리', done: false },
+        { id: 'st-web-3', text: '3. ai로 문제 만들어서 풀어보기', done: false },
+      ],
+      'exam-data-structure': [
+        { id: 'st-ds-1', text: '1. 트리부터 개념 이해하기', done: false },
+        { id: 'st-ds-2', text: '2. 파이썬 손코딩 하기', done: false },
+        { id: 'st-ds-3', text: '3. ai로 문제 만들어서 풀기', done: false },
+      ],
+      'exam-biomed-future': [
+        { id: 'st-bio-1', text: '사회적인 눈치, 제시간에 맞춰서 과제물, 게시물 업로드', done: false },
+      ],
+    };
+
+    const STUDY_CARD_DISPLAY_ORDER = [
+      { examId: 'exam-math-prob', displayTitle: '미적분과 확률통계' },
+      { examId: 'exam-creative-java', displayTitle: '창의코딩 모두의 자바' },
+      { examId: 'exam-jp-culture', displayTitle: '일본문화 콘텐츠 산책' },
+      { examId: 'exam-webtoon-world', displayTitle: '웹툰으로 세상읽기' },
+      { examId: 'exam-data-structure', displayTitle: '자료구조' },
+      { examId: 'exam-biomed-future', displayTitle: '의생명과학적흐름과미래' },
+    ];
+
+    // Application State
+    let appState = {
+      viewMode: '2week', // '1week' (Dec 14 - Dec 20) or '2week' (Dec 14 - Dec 25)
+      exams: [],
+      studyPlans: {},
+    };
+
+    let selectedColorIdInModal = 'peach';
+    let toastTimeout = null;
+
+    /**
+     * Date & Time Utility Functions
+     */
+    function parseISODateUTC(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function formatISODateUTC(dateObj) {
+      const y = dateObj.getUTCFullYear();
+      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysISO(dateStr, days) {
+      const dt = parseISODateUTC(dateStr);
+      dt.setUTCDate(dt.getUTCDate() + days);
+      return formatISODateUTC(dt);
+    }
+
+    function getKoreanWeekdayShort(dateStr) {
+      const labels = ['일', '월', '화', '수', '목', '금', '토'];
+      return labels[parseISODateUTC(dateStr).getUTCDay()];
+    }
+
+    function formatShortMonthDay(dateStr) {
+      const [, m, d] = dateStr.split('-').map(Number);
+      return `${m}/${d}`;
+    }
+
+    function formatKoreanFullDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dayName = getKoreanWeekdayShort(dateStr);
+      return `${y}년 ${m}월 ${d}일 (${dayName})`;
+    }
+
+    /**
+     * Calculates D-Day relative to 2026-12-12.
+     * Example: 2026-12-14 -> diff = +2 -> "D-2"
+     */
+    function getDDayLabel(examDateStr) {
+      const refMs = parseISODateUTC(BASE_REFERENCE_DATE).getTime();
+      const examMs = parseISODateUTC(examDateStr).getTime();
+      const diffDays = Math.round((examMs - refMs) / (1000 * 60 * 60 * 24));
+      if (diffDays > 0) return `D-${diffDays}`;
+      if (diffDays === 0) return 'D-DAY';
+      return `D+${Math.abs(diffDays)}`;
+    }
+
+    function minutesToTimeStr(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function getPaletteById(colorId) {
+      return PASTEL_PALETTES.find((p) => p.id === colorId) || PASTEL_PALETTES[0];
+    }
+
+    /**
+     * Persistence (localStorage with safe try/catch)
+     */
+    function loadState() {
+      let clonedDefaults = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+      let clonedStudyPlans = JSON.parse(JSON.stringify(DEFAULT_STUDY_PLANS));
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.viewMode === '1week' || parsed.viewMode === '2week')) {
+            appState.viewMode = parsed.viewMode;
+          }
+          if (parsed && parsed.studyPlans && typeof parsed.studyPlans === 'object') {
+            Object.keys(DEFAULT_STUDY_PLANS).forEach((examId) => {
+              if (Array.isArray(parsed.studyPlans[examId])) {
+                clonedStudyPlans[examId] = parsed.studyPlans[examId].map((item, idx) => ({
+                  id: typeof item.id === 'string' ? item.id : `${examId}-item-${idx}`,
+                  text: typeof item.text === 'string' ? item.text : '',
+                  done: Boolean(item.done),
+                }));
+              }
+            });
+          }
+          if (Array.isArray(parsed.exams) && parsed.exams.length > 0) {
+            // Merge with DEFAULT_EXAMS so only the 6 final exams are present and valid
+            appState.exams = DEFAULT_EXAMS.map((def) => {
+              const saved = parsed.exams.find((item) => item.id === def.id);
+              if (!saved) return { ...def };
+              return {
+                ...def,
+                date: typeof saved.date === 'string' ? saved.date : def.date,
+                startMinutes:
+                  typeof saved.startMinutes === 'number' ? saved.startMinutes : def.startMinutes,
+                endMinutes:
+                  typeof saved.endMinutes === 'number' ? saved.endMinutes : def.endMinutes,
+                room: typeof saved.room === 'string' ? saved.room : def.room,
+                colorId: typeof saved.colorId === 'string' ? saved.colorId : def.colorId,
+              };
+            });
+            appState.studyPlans = clonedStudyPlans;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load state from localStorage:', err);
+      }
+      appState.exams = clonedDefaults;
+      appState.studyPlans = clonedStudyPlans;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Failed to save state to localStorage:', err);
+      }
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      banner.classList.remove('opacity-0', 'translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    /**
+     * View Mode & Reset Handlers
+     */
+    function setViewMode(mode) {
+      appState.viewMode = mode;
+      saveState();
+      renderAll();
+    }
+
+    function resetAllExams() {
+      appState.exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+      appState.studyPlans = JSON.parse(JSON.stringify(DEFAULT_STUDY_PLANS));
+      saveState();
+      renderAll();
+      showToast('모든 기말고사 일정과 공부 체크리스트가 기본값으로 초기화되었습니다.');
+    }
+
+    function resetChecklistsOnly() {
+      appState.studyPlans = JSON.parse(JSON.stringify(DEFAULT_STUDY_PLANS));
+      saveState();
+      renderStudyChecklists();
+      showToast('과목별 공부 체크리스트가 기본값으로 초기화되었습니다.');
+    }
+
+    /**
+     * Generates the array of dates displayed as columns in the timetable.
+     * - 1week: Mon 2026-12-14 ~ Sun 2026-12-20 (7 days)
+     * - 2week: Mon 2026-12-14 ~ Fri 2026-12-25 (12 weekdays Mon-Fri across 2 weeks, cleanly covering Mon Dec 14 through Mon Dec 21)
+     */
+    function getDisplayedDates() {
+      if (appState.viewMode === '1week') {
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          days.push(addDaysISO('2026-12-14', i));
+        }
+        return days;
+      } else {
+        // 2-week view: Mon Dec 14 to Fri Dec 25 (12 columns, Mon-Fri of Week 1 & Week 2)
+        const days = [];
+        for (let week = 0; week < 2; week++) {
+          const weekStart = addDaysISO('2026-12-14', week * 7);
+          for (let d = 0; d < 5; d++) {
+            days.push(addDaysISO(weekStart, d));
+          }
+        }
+        return days;
+      }
+    }
+
+    /**
+     * Renders the compact D-Day summary strip at the top
+     */
+    function renderDDayStrip() {
+      const strip = document.getElementById('dday-strip');
+      // Sort exams chronologically by date and start time for summary readability
+      const sorted = [...appState.exams].sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return a.startMinutes - b.startMinutes;
+      });
+
+      strip.innerHTML = sorted
+        .map((exam) => {
+          const palette = getPaletteById(exam.colorId);
+          const dday = getDDayLabel(exam.date);
+          const shortDate = `${formatShortMonthDay(exam.date)}(${getKoreanWeekdayShort(exam.date)})`;
+          const timeRange = `${minutesToTimeStr(exam.startMinutes)}~${minutesToTimeStr(exam.endMinutes)}`;
+
+          return `
+            <button
+              type="button"
+              onclick="openEditModal('${exam.id}')"
+              style="background-color: ${palette.bg}; border-color: ${palette.border}; color: ${palette.text};"
+              class="shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-transform hover:-translate-y-0.5 cursor-pointer"
+            >
+              <span
+                style="background-color: ${palette.accent};"
+                class="text-white text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0"
+              >
+                ${dday}
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate max-w-[165px]">${escapeHtml(exam.shortTitle)}</div>
+                <div style="color: ${palette.subtext};" class="text-[11px] font-medium whitespace-nowrap">
+                  ${shortDate} · ${timeRange}
+                </div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Renders the Everytime-style grid timetable
+     */
+    function renderTimetable() {
+      const wrapper = document.getElementById('timetable-wrapper');
+      const rangeLabel = document.getElementById('active-range-label');
+      const dates = getDisplayedDates();
+
+      if (appState.viewMode === '1week') {
+        rangeLabel.textContent = '1주 시간표 · 2026년 12월 14일(월) ~ 12월 20일(일)';
+      } else {
+        rangeLabel.textContent = '2주 시간표 · 1주차(12/14~18) · 2주차(12/21~25, 12/21 월요일 포함)';
+      }
+
+      const totalHours = GRID_END_HOUR - GRID_START_HOUR;
+      const totalGridHeight = totalHours * HOUR_ROW_HEIGHT;
+      const colCount = dates.length;
+      const minColWidth = appState.viewMode === '1week' ? 110 : 96;
+      const gridTemplateCols = `60px repeat(${colCount}, minmax(${minColWidth}px, 1fr))`;
+
+      // Header Row (Time corner + Day columns)
+      let headerHtml = `
+        <div style="grid-template-columns: ${gridTemplateCols};" class="grid border-b border-gray-200 bg-white sticky top-0 z-10">
+          <div class="p-2 text-[11px] font-medium text-gray-400 flex items-end justify-center border-r border-gray-100">
+            시간
+          </div>
+      `;
+
+      dates.forEach((dateStr, idx) => {
+        const weekday = getKoreanWeekdayShort(dateStr);
+        const dayNum = Number(dateStr.split('-')[2]);
+        const monthNum = Number(dateStr.split('-')[1]);
+        const isWeekend = weekday === '토' || weekday === '일';
+        const weekBadge =
+          appState.viewMode === '2week' && (idx === 0 || idx === 5)
+            ? `<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-gray-100 text-gray-500 mb-0.5">${
+                idx === 0 ? '1주' : '2주'
+              }</span>`
+            : `<span class="h-[17px]"></span>`;
+
+        const weekdayColor =
+          weekday === '일'
+            ? 'text-red-500'
+            : weekday === '토'
+            ? 'text-blue-500'
+            : 'text-gray-700';
+
+        headerHtml += `
+          <div class="${
+            isWeekend ? 'bg-gray-50/70' : ''
+          } py-2 px-1.5 flex flex-col items-center justify-center border-r border-gray-100 last:border-r-0">
+            ${weekBadge}
+            <div class="flex items-baseline gap-1">
+              <span class="text-xs sm:text-sm font-bold ${weekdayColor}">${weekday}</span>
+              <span class="text-[11px] text-gray-400 font-medium">${monthNum}/${dayNum}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      headerHtml += `</div>`;
+
+      // Body Row (Left Time Axis + Day Columns with Hour Lines & Positioned Exam Cards)
+      let bodyHtml = `
+        <div style="grid-template-columns: ${gridTemplateCols}; height: ${totalGridHeight}px;" class="grid relative">
+      `;
+
+      // Left Hour Labels Column
+      bodyHtml += `<div class="relative border-r border-gray-200/80 bg-gray-50/40 select-none">`;
+      for (let h = GRID_START_HOUR; h < GRID_END_HOUR; h++) {
+        const topPx = (h - GRID_START_HOUR) * HOUR_ROW_HEIGHT;
+        bodyHtml += `
+          <div style="top: ${topPx}px; height: ${HOUR_ROW_HEIGHT}px;" class="absolute inset-x-0 pr-2 pt-1 text-right text-[11px] font-medium text-gray-400">
+            ${String(h).padStart(2, '0')}:00
+          </div>
+        `;
+      }
+      bodyHtml += `</div>`;
+
+      // Day Columns
+      dates.forEach((dateStr) => {
+        const weekday = getKoreanWeekdayShort(dateStr);
+        const isWeekend = weekday === '토' || weekday === '일';
+        const dayExams = appState.exams.filter((ex) => ex.date === dateStr);
+
+        let colInnerHtml = `<div style="height: ${totalGridHeight}px;" class="relative border-r border-gray-100 last:border-r-0 ${
+          isWeekend ? 'bg-gray-50/50' : 'bg-white'
+        }">`;
+
+        // Horizontal grid lines (full hour & half-hour dashed guide)
+        for (let h = GRID_START_HOUR; h < GRID_END_HOUR; h++) {
+          const topPx = (h - GRID_START_HOUR) * HOUR_ROW_HEIGHT;
+          colInnerHtml += `
+            <div style="top: ${topPx}px; height: ${HOUR_ROW_HEIGHT}px;" class="absolute inset-x-0 border-b border-gray-100 pointer-events-none">
+              <div style="top: ${HOUR_ROW_HEIGHT / 2}px;" class="absolute inset-x-0 border-b border-dashed border-gray-100/80"></div>
+            </div>
+          `;
+        }
+
+        // Exam Blocks placed in this day column
+        dayExams.forEach((exam) => {
+          const palette = getPaletteById(exam.colorId);
+          const gridStartMins = GRID_START_HOUR * 60;
+          const gridEndMins = GRID_END_HOUR * 60;
+
+          const clampedStart = Math.max(exam.startMinutes, gridStartMins);
+          const clampedEnd = Math.min(exam.endMinutes, gridEndMins);
+          const durationMins = Math.max(clampedEnd - clampedStart, 30);
+
+          const topPx = ((clampedStart - gridStartMins) / 60) * HOUR_ROW_HEIGHT;
+          const heightPx = (durationMins / 60) * HOUR_ROW_HEIGHT;
+          const dday = getDDayLabel(exam.date);
+          const timeText = `${minutesToTimeStr(exam.startMinutes)}–${minutesToTimeStr(exam.endMinutes)}`;
+
+          colInnerHtml += `
+            <button
+              type="button"
+              onclick="openEditModal('${exam.id}')"
+              style="
+                top: ${topPx + 2}px;
+                height: ${Math.max(heightPx - 4, 28)}px;
+                background-color: ${palette.bg};
+                border-color: ${palette.border};
+                border-left-width: 4px;
+                border-left-color: ${palette.accent};
+                color: ${palette.text};
+              "
+              class="exam-card absolute left-1 right-1 rounded-lg border px-2 py-1.5 text-left flex flex-col justify-between overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#c6292b]/40"
+              title="${escapeHtml(exam.title)} (${timeText}, ${escapeHtml(exam.room || '강의실 미정')}) — 클릭하여 수정"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center justify-between gap-1 mb-0.5">
+                  <span
+                    style="background-color: ${palette.accent};"
+                    class="text-white text-[10px] font-bold px-1.5 py-0.2 rounded shrink-0"
+                  >
+                    ${dday}
+                  </span>
+                  <span style="color: ${palette.subtext};" class="text-[10px] font-semibold truncate">
+                    ${timeText}
+                  </span>
+                </div>
+                <div class="text-xs font-bold leading-snug line-clamp-2">
+                  ${escapeHtml(exam.title)}
+                </div>
+              </div>
+              <div style="color: ${palette.subtext};" class="text-[11px] font-medium truncate mt-0.5">
+                ${escapeHtml(exam.room || '강의실 미정')}
+              </div>
+            </button>
+          `;
+        });
+
+        colInnerHtml += `</div>`;
+        bodyHtml += colInnerHtml;
+      });
+
+      bodyHtml += `</div>`;
+      wrapper.innerHTML = headerHtml + bodyHtml;
+    }
+
+    function renderViewToggleButtons() {
+      const btn1 = document.getElementById('btn-1week');
+      const btn2 = document.getElementById('btn-2week');
+
+      const activeClasses = ['bg-white', 'text-[#c6292b]', 'font-bold', 'shadow-2xs'];
+      const inactiveClasses = ['text-gray-600', 'hover:text-gray-900', 'font-medium'];
+
+      if (appState.viewMode === '1week') {
+        btn1.classList.add(...activeClasses);
+        btn1.classList.remove(...inactiveClasses);
+        btn2.classList.remove(...activeClasses);
+        btn2.classList.add(...inactiveClasses);
+      } else {
+        btn2.classList.add(...activeClasses);
+        btn2.classList.remove(...inactiveClasses);
+        btn1.classList.remove(...activeClasses);
+        btn1.classList.add(...inactiveClasses);
+      }
+    }
+
+    function renderAll() {
+      renderViewToggleButtons();
+      renderDDayStrip();
+      renderTimetable();
+      renderStudyChecklists();
+    }
+
+    /**
+     * Renders the interactive subject study checklists below the timetable
+     */
+    function renderStudyChecklists() {
+      const grid = document.getElementById('study-checklist-grid');
+      const overallEl = document.getElementById('overall-study-progress');
+      if (!grid) return;
+
+      let totalItems = 0;
+      let totalDone = 0;
+
+      grid.innerHTML = STUDY_CARD_DISPLAY_ORDER.map(({ examId, displayTitle }) => {
+        const exam = appState.exams.find((e) => e.id === examId) || DEFAULT_EXAMS.find((e) => e.id === examId);
+        const palette = getPaletteById(exam ? exam.colorId : 'peach');
+        const items = appState.studyPlans[examId] || [];
+
+        const doneCount = items.filter((it) => it.done).length;
+        const count = items.length;
+        totalItems += count;
+        totalDone += doneCount;
+        const pct = count > 0 ? Math.round((doneCount / count) * 100) : 0;
+
+        const dday = exam ? getDDayLabel(exam.date) : '';
+        const dateBadge = exam ? `${formatShortMonthDay(exam.date)}(${getKoreanWeekdayShort(exam.date)})` : '';
+
+        const itemsHtml = items
+          .map(
+            (item) => `
+              <div class="group flex items-start justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-white/80 transition-colors">
+                <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0 select-none">
+                  <input
+                    type="checkbox"
+                    ${item.done ? 'checked' : ''}
+                    onchange="toggleStudyItem('${examId}', '${item.id}')"
+                    style="accent-color: ${palette.accent};"
+                    class="mt-0.5 w-4 h-4 rounded border-gray-300 cursor-pointer shrink-0"
+                  />
+                  <span class="text-xs sm:text-[13px] leading-relaxed break-keep ${
+                    item.done ? 'line-through text-gray-400' : 'text-gray-800 font-medium'
+                  }">
+                    ${escapeHtml(item.text)}
+                  </span>
+                </label>
+                <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                  <button
+                    type="button"
+                    onclick="promptEditStudyItem('${examId}', '${item.id}')"
+                    title="항목 수정"
+                    class="p-1 text-[11px] text-gray-400 hover:text-gray-700 rounded cursor-pointer"
+                  >
+                    ✎
+                  </button>
+                  <button
+                    type="button"
+                    onclick="deleteStudyItem('${examId}', '${item.id}')"
+                    title="항목 삭제"
+                    class="p-1 text-[11px] text-gray-400 hover:text-red-600 rounded cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            `
+          )
+          .join('');
+
+        return `
+          <article
+            style="background-color: ${palette.bg}; border-color: ${palette.border};"
+            class="rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-shadow hover:shadow-xs"
+          >
+            <div>
+              <!-- Card Header -->
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 mb-1">
+                    <span
+                      style="background-color: ${palette.accent};"
+                      class="text-white text-[10px] font-bold px-1.5 py-0.5 rounded"
+                    >
+                      ${dday}
+                    </span>
+                    <span style="color: ${palette.subtext};" class="text-[11px] font-semibold">
+                      ${dateBadge}
+                    </span>
+                  </div>
+                  <h3 style="color: ${palette.text};" class="text-sm sm:text-[15px] font-bold tracking-tight">
+                    ${escapeHtml(displayTitle)}
+                  </h3>
+                </div>
+                <span
+                  style="color: ${palette.subtext}; border-color: ${palette.border};"
+                  class="text-[11px] font-bold bg-white/80 border px-2 py-0.5 rounded-full shrink-0"
+                >
+                  ${doneCount}/${count} (${pct}%)
+                </span>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="w-full h-1.5 bg-white/80 rounded-full overflow-hidden mb-2.5">
+                <div
+                  style="width: ${pct}%; background-color: ${palette.accent};"
+                  class="h-full rounded-full transition-all duration-300"
+                ></div>
+              </div>
+
+              <!-- Inline Edit Area (Hidden unless editing an item in this card) -->
+              <div id="inline-edit-box-${examId}" class="hidden mb-2"></div>
+
+              <!-- Checklist Items -->
+              <div class="space-y-0.5">
+                ${itemsHtml || '<p class="text-xs text-gray-400 py-2 px-2">등록된 항목이 없습니다.</p>'}
+              </div>
+            </div>
+
+            <!-- Add New Study Item Form -->
+            <form onsubmit="addStudyItem(event, '${examId}')" class="pt-2 border-t border-black/5 flex items-center gap-1.5">
+              <input
+                type="text"
+                id="new-study-input-${examId}"
+                placeholder="공부 단계 또는 메모 추가..."
+                class="flex-1 min-w-0 bg-white/90 border border-gray-200/90 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c6292b]/25"
+              />
+              <button
+                type="submit"
+                style="background-color: ${palette.accent};"
+                class="px-2.5 py-1.5 text-xs font-semibold text-white rounded-lg hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
+              >
+                추가
+              </button>
+            </form>
+          </article>
+        `;
+      }).join('');
+
+      if (overallEl) {
+        const overallPct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
+        overallEl.textContent = `전체 달성률 ${overallPct}% (${totalDone}/${totalItems})`;
+      }
+    }
+
+    function toggleStudyItem(examId, itemId) {
+      const list = appState.studyPlans[examId];
+      if (!list) return;
+      const target = list.find((it) => it.id === itemId);
+      if (!target) return;
+      target.done = !target.done;
+      saveState();
+      renderStudyChecklists();
+    }
+
+    function addStudyItem(event, examId) {
+      event.preventDefault();
+      const input = document.getElementById(`new-study-input-${examId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!Array.isArray(appState.studyPlans[examId])) {
+        appState.studyPlans[examId] = [];
+      }
+      appState.studyPlans[examId].push({
+        id: `${examId}-${Date.now()}`,
+        text,
+        done: false,
+      });
+
+      saveState();
+      renderStudyChecklists();
+      showToast('공부 체크리스트 항목이 추가되었습니다.');
+    }
+
+    function deleteStudyItem(examId, itemId) {
+      const list = appState.studyPlans[examId];
+      if (!list) return;
+      appState.studyPlans[examId] = list.filter((it) => it.id !== itemId);
+      saveState();
+      renderStudyChecklists();
+      showToast('항목이 삭제되었습니다.');
+    }
+
+    function promptEditStudyItem(examId, itemId) {
+      const list = appState.studyPlans[examId];
+      if (!list) return;
+      const target = list.find((it) => it.id === itemId);
+      if (!target) return;
+
+      const box = document.getElementById(`inline-edit-box-${examId}`);
+      if (!box) return;
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-gray-300 shadow-2xs">
+          <input
+            type="text"
+            id="inline-edit-input-${examId}"
+            value="${escapeHtml(target.text)}"
+            class="flex-1 min-w-0 text-xs text-gray-900 px-2 py-1 focus:outline-none"
+          />
+          <button
+            type="button"
+            onclick="commitEditStudyItem('${examId}', '${itemId}')"
+            class="px-2 py-1 text-[11px] font-semibold text-white bg-[#c6292b] rounded cursor-pointer"
+          >
+            저장
+          </button>
+          <button
+            type="button"
+            onclick="cancelEditStudyItem('${examId}')"
+            class="px-2 py-1 text-[11px] font-medium text-gray-600 bg-gray-100 rounded cursor-pointer"
+          >
+            취소
+          </button>
+        </div>
+      `;
+      const inputEl = document.getElementById(`inline-edit-input-${examId}`);
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+      }
+    }
+
+    function commitEditStudyItem(examId, itemId) {
+      const inputEl = document.getElementById(`inline-edit-input-${examId}`);
+      if (!inputEl) return;
+      const newText = inputEl.value.trim();
+      if (!newText) return;
+
+      const list = appState.studyPlans[examId];
+      const target = list ? list.find((it) => it.id === itemId) : null;
+      if (target) {
+        target.text = newText;
+        saveState();
+        renderStudyChecklists();
+        showToast('항목이 수정되었습니다.');
+      }
+    }
+
+    function cancelEditStudyItem(examId) {
+      const box = document.getElementById(`inline-edit-box-${examId}`);
+      if (box) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+      }
+    }
+
+    /**
+     * Modal Controls (Edit Date, Start/End Time, Classroom/Memo, Color Block)
+     */
+    function populateModalSelects() {
+      const dateSelect = document.getElementById('edit-date');
+      const startSelect = document.getElementById('edit-start');
+      const endSelect = document.getElementById('edit-end');
+
+      // Populate dates from 2026-12-14 to 2026-12-25
+      let dateOptions = '';
+      for (let i = 0; i < 12; i++) {
+        const dStr = addDaysISO('2026-12-14', i);
+        dateOptions += `<option value="${dStr}">${formatKoreanFullDate(dStr)}</option>`;
+      }
+      dateSelect.innerHTML = dateOptions;
+
+      // Populate 30-min time slots from 09:00 to 19:00
+      let timeOptions = '';
+      for (let mins = GRID_START_HOUR * 60; mins <= GRID_END_HOUR * 60; mins += 30) {
+        const label = minutesToTimeStr(mins);
+        timeOptions += `<option value="${mins}">${label}</option>`;
+      }
+      startSelect.innerHTML = timeOptions;
+      endSelect.innerHTML = timeOptions;
+
+      // Populate pastel color swatches
+      const colorGrid = document.getElementById('color-picker-grid');
+      colorGrid.innerHTML = PASTEL_PALETTES.map(
+        (p) => `
+          <button
+            type="button"
+            id="swatch-${p.id}"
+            onclick="selectColorInModal('${p.id}')"
+            class="flex flex-col items-center gap-1 p-1.5 rounded-xl border border-gray-200 hover:border-gray-400 transition-all cursor-pointer"
+          >
+            <span
+              style="background-color: ${p.swatch}; border-color: ${p.accent};"
+              class="w-7 h-7 rounded-full border-2 shadow-2xs"
+            ></span>
+            <span class="text-[11px] font-medium text-gray-700">${p.label}</span>
+          </button>
+        `
+      ).join('');
+    }
+
+    function selectColorInModal(colorId) {
+      selectedColorIdInModal = colorId;
+      PASTEL_PALETTES.forEach((p) => {
+        const btn = document.getElementById(`swatch-${p.id}`);
+        if (!btn) return;
+        if (p.id === colorId) {
+          btn.classList.add('ring-2', 'ring-[#c6292b]', 'border-[#c6292b]', 'bg-[#fff5f5]/50');
+        } else {
+          btn.classList.remove('ring-2', 'ring-[#c6292b]', 'border-[#c6292b]', 'bg-[#fff5f5]/50');
+        }
+      });
+    }
+
+    function syncEndTimeIfNeeded() {
+      const startVal = Number(document.getElementById('edit-start').value);
+      const endSelect = document.getElementById('edit-end');
+      const endVal = Number(endSelect.value);
+      if (endVal <= startVal) {
+        const suggestedEnd = Math.min(startVal + 90, GRID_END_HOUR * 60);
+        endSelect.value = String(suggestedEnd > startVal ? suggestedEnd : startVal + 30);
+      }
+      document.getElementById('time-error').classList.add('hidden');
+    }
+
+    function openEditModal(examId) {
+      const exam = appState.exams.find((e) => e.id === examId);
+      if (!exam) return;
+
+      document.getElementById('edit-exam-id').value = exam.id;
+      document.getElementById('modal-title').textContent = exam.title;
+      document.getElementById('edit-date').value = exam.date;
+      document.getElementById('edit-start').value = String(exam.startMinutes);
+      document.getElementById('edit-end').value = String(exam.endMinutes);
+      document.getElementById('edit-room').value = exam.room || '';
+      document.getElementById('time-error').classList.add('hidden');
+
+      selectColorInModal(exam.colorId);
+
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveExamEdit(event) {
+      event.preventDefault();
+      const examId = document.getElementById('edit-exam-id').value;
+      const dateVal = document.getElementById('edit-date').value;
+      const startVal = Number(document.getElementById('edit-start').value);
+      const endVal = Number(document.getElementById('edit-end').value);
+      const roomVal = document.getElementById('edit-room').value.trim();
+
+      if (endVal <= startVal) {
+        document.getElementById('time-error').classList.remove('hidden');
+        return;
+      }
+
+      const idx = appState.exams.findIndex((e) => e.id === examId);
+      if (idx === -1) return;
+
+      appState.exams[idx] = {
+        ...appState.exams[idx],
+        date: dateVal,
+        startMinutes: startVal,
+        endMinutes: endVal,
+        room: roomVal || '강의실 미정',
+        colorId: selectedColorIdInModal,
+      };
+
+      saveState();
+      renderAll();
+      closeEditModal();
+      showToast(`'${appState.exams[idx].shortTitle}' 일정이 저장되었습니다.`);
+    }
+
+    function resetSingleExam() {
+      const examId = document.getElementById('edit-exam-id').value;
+      const defaultExam = DEFAULT_EXAMS.find((e) => e.id === examId);
+      const idx = appState.exams.findIndex((e) => e.id === examId);
+      if (!defaultExam || idx === -1) return;
+
+      appState.exams[idx] = JSON.parse(JSON.stringify(defaultExam));
+      saveState();
+      renderAll();
+      closeEditModal();
+      showToast(`'${defaultExam.shortTitle}'이(가) 기본값으로 복원되었습니다.`);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Close modal on backdrop click or Escape key
+    document.getElementById('edit-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'edit-modal') {
+        closeEditModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeEditModal();
+      }
+    });
+
+    // Initialize App
+    loadState();
+    populateModalSelects();
+    renderAll();
+  </script>
+</body>
+</html>
